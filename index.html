@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Turnamen Tenis Meja Sekolah</title>
+<style>
+  :root { --primary:#0f766e; --dark:#134e4a; --bg:#f1f5f9; --card:#ffffff; --danger:#dc2626; --warn:#d97706; }
+  * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
+  body { margin:0; background:var(--bg); color:#1e293b; }
+  header { background:var(--dark); color:#fff; padding:16px 20px; text-align:center; }
+  header h1 { margin:0; font-size:1.35rem; }
+  nav { display:flex; flex-wrap:wrap; gap:6px; background:var(--primary); padding:10px; justify-content:center; }
+  nav button { background:rgba(255,255,255,0.15); color:#fff; border:none; padding:9px 14px; border-radius:6px; cursor:pointer; font-weight:600; }
+  nav button.active, nav button:hover { background:#fff; color:var(--dark); }
+  main { max-width:1050px; margin:20px auto; padding:0 15px 40px; }
+  section { display:none; background:var(--card); padding:20px; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,0.06); }
+  section.active { display:block; }
+  h2 { margin-top:0; color:var(--dark); border-bottom:2px solid #e2e8f0; padding-bottom:8px; }
+  .grid-2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; }
+  input, select, textarea { width:100%; padding:9px; border:1px solid #cbd5e1; border-radius:6px; margin-top:4px; margin-bottom:12px; }
+  button.btn { background:var(--primary); color:#fff; border:none; padding:10px 16px; border-radius:6px; cursor:pointer; font-weight:600; }
+  button.btn-danger { background:var(--danger); }
+  button.btn-warn { background:var(--warn); }
+  button.btn-sm { padding:5px 10px; font-size:0.85rem; }
+  table { width:100%; border-collapse:collapse; margin-top:12px; }
+  th, td { border:1px solid #e2e8f0; padding:8px 10px; text-align:left; font-size:0.92rem; }
+  th { background:#f8fafc; }
+  .scoreboard { display:grid; grid-template-columns:1fr auto 1fr; gap:14px; align-items:center; text-align:center; margin:16px 0; }
+  .player-box { background:#f8fafc; border:2px solid #cbd5e1; border-radius:10px; padding:16px; }
+  .big-score { font-size:3.5rem; font-weight:800; color:var(--primary); margin:8px 0; }
+  .set-badge { display:inline-block; background:var(--dark); color:#fff; padding:4px 12px; border-radius:20px; font-weight:700; }
+  .timer-box { text-align:center; background:#0f172a; color:#38bdf8; padding:16px; border-radius:10px; margin-bottom:16px; }
+  .timer-display { font-size:2.6rem; font-weight:800; font-family:monospace; }
+  .bracket-wrap { display:flex; gap:24px; overflow-x:auto; padding:10px 0; }
+  .round-col { min-width:220px; display:flex; flex-direction:column; justify-content:space-around; gap:14px; }
+  .match-card { border:1px solid #cbd5e1; border-radius:8px; padding:10px; background:#f8fafc; }
+  .match-player { display:flex; justify-content:space-between; align-items:center; padding:4px 0; }
+  .winner { font-weight:700; color:var(--primary); }
+  .card-yellow { background:#fef08a; color:#854d0e; padding:2px 6px; border-radius:4px; font-weight:700; }
+  .card-red { background:#fecaca; color:#991b1b; padding:2px 6px; border-radius:4px; font-weight:700; }
+  @media print { nav, header, .no-print { display:none !important; } section { display:none !important; } #laporan { display:block !important; box-shadow:none; } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏓 Sistem Pertandingan Tenis Meja Sekolah</h1>
+</header>
+
+<nav>
+  <button class="active" onclick="showTab('pendaftaran', this)">1. Pendaftaran</button>
+  <button onclick="showTab('bagan', this)">2. Pengaturan Bagan</button>
+  <button onclick="showTab('pertandingan', this)">3. Skor, Pelanggaran & Stopwatch</button>
+  <button onclick="showTab('aturan', this)">4. Buku Aturan</button>
+  <button onclick="showTab('laporan', this)">5. Laporan Pertandingan</button>
+</nav>
+
+<main>
+  <!-- 1. PENDAFTARAN -->
+  <section id="pendaftaran" class="active">
+    <h2>Pendaftaran Peserta</h2>
+    <div class="grid-2">
+      <div>
+        <label>Nama Peserta / Tim</label>
+        <input type="text" id="regNama" placeholder="Contoh: Andi Pratama">
+        <label>Kelas</label>
+        <input type="text" id="regKelas" placeholder="Contoh: XI IPA 2">
+        <label>Kategori</label>
+        <select id="regKategori">
+          <option value="Tunggal Putra">Tunggal Putra</option>
+          <option value="Tunggal Putri">Tunggal Putri</option>
+          <option value="Ganda Campuran">Ganda Campuran</option>
+        </select>
+        <button class="btn" onclick="tambahPeserta()">+ Daftarkan Peserta</button>
+      </div>
+      <div>
+        <strong>Daftar Peserta Terdaftar (<span id="totalPeserta">0</span>)</strong>
+        <table>
+          <thead><tr><th>No</th><th>Nama</th><th>Kelas</th><th>Kategori</th><th>Aksi</th></tr></thead>
+          <tbody id="tabelPeserta"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. PENGATURAN BAGAN -->
+  <section id="bagan">
+    <h2>Pengaturan Bagan Sistem Gugur</h2>
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+      <select id="filterKategoriBagan" style="max-width:220px; margin:0;">
+        <option value="Tunggal Putra">Tunggal Putra</option>
+        <option value="Tunggal Putri">Tunggal Putri</option>
+        <option value="Ganda Campuran">Ganda Campuran</option>
+      </select>
+      <button class="btn" onclick="buatBagan()">Acak & Buat Bagan</button>
+    </div>
+    <div id="areaBagan" class="bracket-wrap"></div>
+  </section>
+
+  <!-- 3. PAPAN SKOR, PELANGGARAN & STOPWATCH -->
+  <section id="pertandingan">
+    <h2>Papan Skor, Pelanggaran & Stopwatch</h2>
+
+    <!-- Stopwatch -->
+    <div class="timer-box">
+      <div id="timerModeLabel" style="font-size:0.85rem; color:#94a3b8;">STOPWATCH PERTANDINGAN</div>
+      <div class="timer-display" id="timerDisplay">00:00</div>
+      <div style="margin-top:8px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+        <button class="btn btn-sm" onclick="startStopwatch()">Mulai</button>
+        <button class="btn btn-warn btn-sm" onclick="pauseStopwatch()">Jeda</button>
+        <button class="btn btn-danger btn-sm" onclick="resetStopwatch()">Reset</button>
+        <button class="btn btn-sm" style="background:#334155;" onclick="startTimeout()">Time-Out (01:00)</button>
+      </div>
+    </div>
+
+    <!-- Pengaturan Pertandingan -->
+    <div class="grid-2">
+      <div>
+        <label>Pemain A</label>
+        <input type="text" id="namaA" value="Pemain A">
+      </div>
+      <div>
+        <label>Pemain B</label>
+        <input type="text" id="namaB" value="Pemain B">
+      </div>
+    </div>
+    <div style="margin-bottom:10px;">
+      <label style="display:inline;">Format: </label>
+      <select id="formatSet" style="width:auto; display:inline;">
+        <option value="2">Best of 3 (Menang 2 Set)</option>
+        <option value="3">Best of 5 (Menang 3 Set)</option>
+      </select>
+      <span style="margin-left:12px; font-weight:600;" id="infoServis">Giliran Servis: Pemain A (2x)</span>
+    </div>
+
+    <!-- Papan Skor -->
+    <div class="scoreboard">
+      <div class="player-box">
+        <h3 id="labelA" style="margin:0;">Pemain A</h3>
+        <div style="margin-top:6px;">Set: <span class="set-badge" id="setA">0</span></div>
+        <div class="big-score" id="skorA">0</div>
+        <button class="btn" onclick="tambahPoin('A', 1)">+1 Poin</button>
+        <button class="btn btn-warn btn-sm" onclick="tambahPoin('A', -1)">-1</button>
+      </div>
+
+      <div style="font-weight:800; font-size:1.3rem;">VS</div>
+
+      <div class="player-box">
+        <h3 id="labelB" style="margin:0;">Pemain B</h3>
+        <div style="margin-top:6px;">Set: <span class="set-badge" id="setB">0</span></div>
+        <div class="big-score" id="skorB">0</div>
+        <button class="btn" onclick="tambahPoin('B', 1)">+1 Poin</button>
+        <button class="btn btn-warn btn-sm" onclick="tambahPoin('B', -1)">-1</button>
+      </div>
+    </div>
+
+    <!-- Papan Pelanggaran -->
+    <h3>Papan Pelanggaran & Kartu</h3>
+    <div class="grid-2">
+      <div>
+        <select id="pelanggar">
+          <option value="Pemain A">Pemain A</option>
+          <option value="Pemain B">Pemain B</option>
+        </select>
+        <select id="jenisPelanggaran">
+          <option value="Kartu Kuning (Peringatan)">Kartu Kuning (Peringatan Perilaku)</option>
+          <option value="Fault Servis (Poin Lawan)">Fault Servis (+1 Poin Lawan)</option>
+          <option value="Kartu Kuning + Merah (+1 Poin Lawan)">Kartu Kuning + Merah (+1 Poin Lawan)</option>
+          <option value="Kartu Kuning + Merah 2 (+2 Poin Lawan)">Kartu Kuning + Merah 2 (+2 Poin Lawan)</option>
+        </select>
+        <button class="btn btn-danger" onclick="catatPelanggaran()">Catat Pelanggaran</button>
+      </div>
+      <div>
+        <strong>Log Pelanggaran Laga Ini:</strong>
+        <ul id="listPelanggaran" style="padding-left:18px; margin-top:6px;"></ul>
+      </div>
+    </div>
+
+    <div style="margin-top:16px; border-top:1px solid #e2e8f0; padding-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+      <button class="btn" onclick="simpanLaporan()">Simpan Hasil ke Laporan</button>
+      <button class="btn btn-danger" onclick="resetPertandingan()">Reset Pertandingan Baru</button>
+    </div>
+  </section>
+
+  <!-- 4. BUKU ATURAN -->
+  <section id="aturan">
+    <h2>Buku Aturan Pertandingan Tenis Meja (ITTF & Tata Tertib Sekolah)</h2>
+    <ol style="line-height:1.7;">
+      <li><strong>Sistem Penilaian (Skor):</strong> Satu set dimenangkan oleh pemain yang pertama mencapai <strong>11 poin</strong>. Jika skor imbang <strong>10–10 (Deuce)</strong>, permainan dilanjutkan hingga salah satu pemain unggul <strong>selisih 2 poin</strong>.</li>
+      <li><strong>Sistem Kemenangan Set:</strong> Babak penyisihan menggunakan <em>Best of 3</em> (menang 2 set), sedangkan semifinal dan final menggunakan <em>Best of 5</em> (menang 3 set).</li>
+      <li><strong>Aturan Servis:</strong>
+        <ul>
+          <li>Bola diletakkan di telapak tangan terbuka, dilambungkan vertikal minimal <strong>16 cm</strong> tanpa putaran, dan dipukul saat bola turun.</li>
+          <li>Perpindahan servis terjadi setiap <strong>2 poin</strong>. Saat skor 10–10 (deuce), servis berganti setiap <strong>1 poin</strong>.</li>
+          <li><strong>Let (Ulang Servis):</strong> Jika bola servis menyentuh net lalu masuk ke bidang lawan yang sah, servis diulang tanpa batas.</li>
+        </ul>
+      </li>
+      <li><strong>Time-Out & Jeda:</strong> Setiap pemain berhak atas <strong>1 kali Time-Out (1 menit)</strong> dalam satu pertandingan. Jeda antar-set maksimal 1 menit.</li>
+      <li><strong>Pelanggaran & Kartu (Bad Behaviour):</strong>
+        <ul>
+          <li><strong>Kartu Kuning:</strong> Peringatan resmi pertama (berteriak berlebihan, menendang pembatas, menunda permainan).</li>
+          <li><strong>Kartu Kuning + Merah (ke-1):</strong> Penalti <strong>1 poin</strong> diberikan kepada lawan.</li>
+          <li><strong>Kartu Kuning + Merah (ke-2):</strong> Penalti <strong>2 poin</strong> diberikan kepada lawan.</li>
+        </ul>
+      </li>
+      <li><strong>Tata Tertib Peserta Sekolah:</strong> Peserta wajib hadir 10 menit sebelum jadwal, memakai pakaian olahraga sekolah dan sepatu non-marking, serta menjunjung tinggi sportivitas.</li>
+    </ol>
+  </section>
+
+  <!-- 5. LAPORAN PERTANDINGAN -->
+  <section id="laporan">
+    <h2>Laporan Hasil Pertandingan</h2>
+    <div class="no-print" style="margin-bottom:12px; display:flex; gap:10px;">
+      <button class="btn" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
+      <button class="btn btn-danger" onclick="hapusSemuaLaporan()">Hapus Semua Laporan</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Waktu</th>
+          <th>Pertandingan</th>
+          <th>Skor Set</th>
+          <th>Rincian Poin</th>
+          <th>Durasi</th>
+          <th>Catatan Pelanggaran</th>
+          <th>Pemenang</th>
+        </tr>
+      </thead>
+      <tbody id="tabelLaporan"></tbody>
+    </table>
+  </section>
+</main>
+
+<script>
+  // Navigasi Tab
+  function showTab(id, btn) {
+    document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  // Data LocalStorage
+  let peserta = JSON.parse(localStorage.getItem('tm_peserta') || '[]');
+  let laporan = JSON.parse(localStorage.getItem('tm_laporan') || '[]');
+  let baganData = JSON.parse(localStorage.getItem('tm_bagan') || '[]');
+
+  // 1. Pendaftaran
+  function renderPeserta() {
+    document.getElementById('totalPeserta').textContent = peserta.length;
+    const tbody = document.getElementById('tabelPeserta');
+    tbody.innerHTML = peserta.map((p, i) => `
+      <tr>
+        <td>${i+1}</td>
+        <td>${p.nama}</td>
+        <td>${p.kelas}</td>
+        <td>${p.kategori}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="hapusPeserta(${i})">Hapus</button></td>
+      </tr>
+    `).join('');
+  }
+  function tambahPeserta() {
+    const nama = document.getElementById('regNama').value.trim();
+    const kelas = document.getElementById('regKelas').value.trim();
+    const kategori = document.getElementById('regKategori').value;
+    if (!nama || !kelas) return alert('Isi nama dan kelas terlebih dahulu!');
+    peserta.push({ nama, kelas, kategori });
+    localStorage.setItem('tm_peserta', JSON.stringify(peserta));
+    document.getElementById('regNama').value = '';
+    document.getElementById('regKelas').value = '';
+    renderPeserta();
+  }
+  function hapusPeserta(i) {
+    peserta.splice(i, 1);
+    localStorage.setItem('tm_peserta', JSON.stringify(peserta));
+    renderPeserta();
+  }
+
+  // 2. Pengaturan Bagan
+  function buatBagan() {
+    const kat = document.getElementById('filterKategoriBagan').value;
+    let list = peserta.filter(p => p.kategori === kat).map(p => `${p.nama} (${p.kelas})`);
+    if (list.length < 2) return alert('Minimal butuh 2 peserta pada kategori ini!');
+    list.sort(() => Math.random() - 0.5);
+    let size = 2;
+    while (size < list.length) size *= 2;
+    while (list.length < size) list.push('BYE');
+
+    let rounds = [];
+    let r1 = [];
+    for (let i = 0; i < list.length; i += 2) {
+      let p1 = list[i], p2 = list[i+1];
+      let win = p2 === 'BYE' ? p1 : (p1 === 'BYE' ? p2 : '');
+      r1.push({ p1, p2, win });
+    }
+    rounds.push(r1);
+    while (rounds[rounds.length - 1].length > 1) {
+      let prev = rounds[rounds.length - 1];
+      let next = [];
+      for (let i = 0; i < prev.length; i += 2) {
+        next.push({ p1: prev[i].win || 'Menunggu...', p2: prev[i+1].win || 'Menunggu...', win: '' });
+      }
+      rounds.push(next);
+    }
+    baganData = rounds;
+    localStorage.setItem('tm_bagan', JSON.stringify(baganData));
+    renderBagan();
+  }
+  function pilihPemenangBagan(rIdx, mIdx, nama) {
+    if (!nama || nama === 'BYE' || nama === 'Menunggu...') return;
+    baganData[rIdx][mIdx].win = nama;
+    if (baganData[rIdx + 1]) {
+      const nextMatch = Math.floor(mIdx / 2);
+      if (mIdx % 2 === 0) baganData[rIdx + 1][nextMatch].p1 = nama;
+      else baganData[rIdx + 1][nextMatch].p2 = nama;
+    }
+    localStorage.setItem('tm_bagan', JSON.stringify(baganData));
+    renderBagan();
+  }
+  function renderBagan() {
+    const area = document.getElementById('areaBagan');
+    if (!baganData.length) { area.innerHTML = '<p>Belum ada bagan dibuat.</p>'; return; }
+    area.innerHTML = baganData.map((round, rIdx) => `
+      <div class="round-col">
+        <strong>Babak ${rIdx + 1}</strong>
+        ${round.map((m, mIdx) => `
+          <div class="match-card">
+            <div class="match-player">
+              <span class="${m.win === m.p1 ? 'winner' : ''}">${m.p1}</span>
+              <button class="btn btn-sm" onclick="pilihPemenangBagan(${rIdx},${mIdx},'${m.p1.replace(/'/g,"\\'")}')">Menang</button>
+            </div>
+            <div class="match-player">
+              <span class="${m.win === m.p2 ? 'winner' : ''}">${m.p2}</span>
+              <button class="btn btn-sm" onclick="pilihPemenangBagan(${rIdx},${mIdx},'${m.p2.replace(/'/g,"\\'")}')">Menang</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `).join('');
+  }
+
+  // 3. Skor, Pelanggaran & Stopwatch
+  let skorA = 0, skorB = 0, setA = 0, setB = 0, riwayatSet = [], pelanggaranLog = [];
+  document.getElementById('namaA').addEventListener('input', syncNama);
+  document.getElementById('namaB').addEventListener('input', syncNama);
+  function syncNama() {
+    const a = document.getElementById('namaA').value || 'Pemain A';
+    const b = document.getElementById('namaB').value || 'Pemain B';
+    document.getElementById('labelA').textContent = a;
+    document.getElementById('labelB').textContent = b;
+    const sel = document.getElementById('pelanggar');
+    sel.options[0].text = a; sel.options[0].value = a;
+    sel.options[1].text = b; sel.options[1].value = b;
+    updateServis();
+  }
+  function updateServis() {
+    const total = skorA + skorB;
+    const a = document.getElementById('namaA').value || 'Pemain A';
+    const b = document.getElementById('namaB').value || 'Pemain B';
+    let giliran = (skorA >= 10 && skorB >= 10)
+      ? (total % 2 === 0 ? a : b)
+      : (Math.floor(total / 2) % 2 === 0 ? a : b);
+    document.getElementById('infoServis').textContent = `Giliran Servis: ${giliran}`;
+  }
+  function tambahPoin(p, delta) {
+    if (p === 'A') skorA = Math.max(0, skorA + delta);
+    else skorB = Math.max(0, skorB + delta);
+    cekSetMenang();
+    renderSkor();
+  }
+  function cekSetMenang() {
+    const targetSet = parseInt(document.getElementById('formatSet').value);
+    if ((skorA >= 11 || skorB >= 11) && Math.abs(skorA - skorB) >= 2) {
+      riwayatSet.push(`${skorA}-${skorB}`);
+      if (skorA > skorB) setA++; else setB++;
+      skorA = 0; skorB = 0;
+      if (setA === targetSet || setB === targetSet) {
+        const pemenang = setA > setB ? document.getElementById('namaA').value : document.getElementById('namaB').value;
+        alert(`Pertandingan Selesai! Pemenang: ${pemenang}`);
+      }
+    }
+  }
+  function renderSkor() {
+    document.getElementById('skorA').textContent = skorA;
+    document.getElementById('skorB').textContent = skorB;
+    document.getElementById('setA').textContent = setA;
+    document.getElementById('setB').textContent = setB;
+    updateServis();
+  }
+  function catatPelanggaran() {
+    const siapa = document.getElementById('pelanggar').value;
+    const jenis = document.getElementById('jenisPelanggaran').value;
+    const waktu = document.getElementById('timerDisplay').textContent;
+    pelanggaranLog.push(`[${waktu}] ${siapa}: ${jenis}`);
+    document.getElementById('listPelanggaran').innerHTML = pelanggaranLog.map(x => `<li>${x}</li>`).join('');
+  }
+
+  // Stopwatch & Time-out
+  let detik = 0, intervalTimer = null, modeTimeout = false;
+  function formatWaktu(s) {
+    const m = String(Math.floor(s / 60)).padStart(2, '0');
+    const d = String(s % 60).padStart(2, '0');
+    return `${m}:${d}`;
+  }
+  function startStopwatch() {
+    if (intervalTimer) return;
+    intervalTimer = setInterval(() => {
+      if (modeTimeout) {
+        detik--;
+        if (detik <= 0) { pauseStopwatch(); alert('Waktu Time-Out Habis!'); }
+      } else { detik++; }
+      document.getElementById('timerDisplay').textContent = formatWaktu(detik);
+    }, 1000);
+  }
+  function pauseStopwatch() { clearInterval(intervalTimer); intervalTimer = null; }
+  function resetStopwatch() {
+    pauseStopwatch(); modeTimeout = false; detik = 0;
+    document.getElementById('timerModeLabel').textContent = 'STOPWATCH PERTANDINGAN';
+    document.getElementById('timerDisplay').textContent = '00:00';
+  }
+  function startTimeout() {
+    pauseStopwatch(); modeTimeout = true; detik = 60;
+    document.getElementById('timerModeLabel').textContent = 'TIME-OUT (HITUNG MUNDUR)';
+    document.getElementById('timerDisplay').textContent = '01:00';
+    startStopwatch();
+  } 
+
+  // 5. Laporan
+  function simpanLaporan() {
+    const a = document.getElementById('namaA').value || 'Pemain A';
+    const b = document.getElementById('namaB').value || 'Pemain B';
+    const pemenang = setA > setB ? a : (setB > setA ? b : 'Belum Selesai');
+    laporan.unshift({
+      waktu: new Date().toLocaleString('id-ID'),
+      laga: `${a} vs ${b}`,
+      skorSet: `${setA} - ${setB}`,
+      rincian: riwayatSet.join(', ') || `${skorA}-${skorB}`,
+      durasi: document.getElementById('timerDisplay').textContent,
+      pelanggaran: pelanggaranLog.join('; ') || '-',
+      pemenang
+    });
+    localStorage.setItem('tm_laporan', JSON.stringify(laporan));
+    renderLaporan();
+    alert('Hasil pertandingan berhasil disimpan ke tab Laporan!');
+  }
+  function resetPertandingan() {
+    skorA = 0; skorB = 0; setA = 0; setB = 0; riwayatSet = []; pelanggaranLog = [];
+    document.getElementById('listPelanggaran').innerHTML = '';
+    resetStopwatch();
+    renderSkor();
+  }
+  function renderLaporan() {
+    document.getElementById('tabelLaporan').innerHTML = laporan.map(l => `
+      <tr>
+        <td>${l.waktu}</td><td>${l.laga}</td><td><strong>${l.skorSet}</strong></td>
+        <td>${l.rincian}</td><td>${l.durasi}</td><td>${l.pelanggaran}</td><td><strong>${l.pemenang}</strong></td>
+      </tr>
+    `).join('');
+  }
+  function hapusSemuaLaporan() {
+    if (!confirm('Hapus seluruh riwayat laporan?')) return;
+    laporan = [];
+    localStorage.setItem('tm_laporan', '[]');
+    renderLaporan();
+  }
+
+  renderPeserta(); renderBagan(); renderLaporan(); syncNama();
+</script>
+</body>
+          </html>
